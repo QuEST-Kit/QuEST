@@ -95,6 +95,8 @@ template <int NumCtrls> void cpu_statevector_anyCtrlPauliTensorOrGadget_subB(Qur
 
 template <int NumCtrls> void cpu_statevector_anyCtrlAnyTargZOrPhaseGadget_sub(Qureg qureg, ConstList64 ctrls, ConstList64 ctrlStates, ConstList64 targs, qcomp fac0, qcomp fac1);
 
+void cpu_statevec_anyCtrlPhaseRamp_sub(Qureg qureg, ConstList64 ctrls, ConstList64 ctrlStates, ConstList64 targs, ConstList64 targPows, qreal angle, qcomp fac);
+
 
 /*
  * QUREG COMBINATION

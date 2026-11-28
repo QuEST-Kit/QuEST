@@ -1338,6 +1338,40 @@ void localiser_statevec_anyCtrlPhaseGadget(Qureg qureg, ConstList64 ctrls, Const
 }
 
 
+void localiser_statevec_anyCtrlPhaseRamp(Qureg qureg, ConstList64 ctrls, ConstList64 ctrlStates, ConstList64 targs, qreal angle) {
+    assert_localiserListLengthsAgree(ctrls.size(), ctrlStates.size());
+
+    // multiplies every amp |i> satisfying the ctrls by exp(i angle v), where
+    // v = sum_j bit(i, targs[j]) 2^j is the value encoded by the (ordered) targs.
+    // This is the product of the controlled-phase gates of one QFT layer, and is
+    // diagonal, so its simulation is always embarrassingly parallel
+
+    // node has nothing to do if all local amps violate control condition
+    if (!doAnyLocalStatesHaveQubitValues(qureg, ctrls, ctrlStates))
+        return;
+
+    // retain only suffix control qubits, as relevant to local amp modification
+    auto [suffixCtrls, suffixCtrlStates] = getSuffixQubitsAndStates(qureg, ctrls, ctrlStates);
+
+    // prefix targs have node-fixed bits, contributing a node-wide phase, while
+    // suffix targs retain their significance (power of 2) within v
+    List64 suffixTargs = lists_getEmptyList64();
+    List64 suffixPows = lists_getEmptyList64();
+    qindex prefixValue = 0;
+
+    for (size_t j=0; j<targs.size(); j++) {
+        if (util_isQubitInSuffix(targs[j], qureg)) {
+            suffixTargs.push_back(targs[j]);
+            suffixPows.push_back(j);
+        } else if (util_getRankBitOfQubit(targs[j], qureg))
+            prefixValue |= powerOf2(j);
+    }
+
+    qcomp fac = std::exp(1_i * angle * static_cast<qreal>(prefixValue));
+    accel_statevec_anyCtrlPhaseRamp_sub(qureg, suffixCtrls, suffixCtrlStates, suffixTargs, suffixPows, angle, fac);
+}
+
+
 void localiser_statevec_anyCtrlPauliGadget(Qureg qureg, ConstList64 ctrls, ConstList64 ctrlStates, PauliStr str, qcomp phase) {
     assert_localiserListLengthsAgree(ctrls.size(), ctrlStates.size());
 

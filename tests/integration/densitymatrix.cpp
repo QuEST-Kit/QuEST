@@ -162,6 +162,14 @@ void testDensityMatrixEvolution(Qureg psi, Qureg rho) {
         applyMultiStateControlledPhaseGadget(rho, ctrls.data(), states.data(), ctrls.size(), targs.data(), targs.size(), phi);
     }
 
+    // apply QFT (anomalously demanding, so fewer repetitions)
+    for (int r=0; r<std::min(numReps, 5); r++) {
+        auto targs = getRandomSubRange(0, psi.numQubits, getRandomInt(1, psi.numQubits+1));
+        bool inverse = getRandomInt(0, 2);
+        applyQuantumFourierTransform(psi, targs.data(), targs.size(), inverse);
+        applyQuantumFourierTransform(rho, targs.data(), targs.size(), inverse);
+    }
+
     // confirm purity and normalisation was maintained
     REQUIRE_THAT( calcPurity(rho),        WithinAbs(1, eps) );
     REQUIRE_THAT( calcPurity(psi),        WithinAbs(1, eps) );
