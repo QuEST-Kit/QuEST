@@ -760,9 +760,14 @@ __global__ void kernel_statevec_anyCtrlPhaseRamp_sub(
     qindex i = insertBitsWithMaskedValues(n, ctrls.data(), ctrls.size(), ctrlStateMask);
 
     // v = value encoded by the targeted bits, each with its own significance
+    // (via raw pointers, since List64's bounds-checked indexing is host-only)
+    const int* t = targs.data();
+    const int* p = targPows.data();
+    int numTargs = targs.size();
+
     qindex v = 0;
-    for (size_t j=0; j<targs.size(); j++)
-        v |= static_cast<qindex>(getBit(i, targs[j])) << targPows[j];
+    for (int j=0; j<numTargs; j++)
+        v |= static_cast<qindex>(getBit(i, t[j])) << p[j];
 
     qreal ang = angle * static_cast<qreal>(v);
     amps[i] *= fac * getGpuQcomp(cos(ang), sin(ang));
