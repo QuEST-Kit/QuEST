@@ -520,6 +520,14 @@ void accel_statevector_anyCtrlAnyTargZOrPhaseGadget_sub(Qureg qureg, ConstList64
 }
 
 
+void accel_statevec_anyCtrlPhaseRamp_sub(Qureg qureg, ConstList64 ctrls, ConstList64 states, ConstList64 targs, ConstList64 targPows, qreal angle, qcomp fac) {
+
+    (qureg.isGpuAccelerated)?
+        gpu_statevec_anyCtrlPhaseRamp_sub(qureg, ctrls, states, targs, targPows, angle, fac):
+        cpu_statevec_anyCtrlPhaseRamp_sub(qureg, ctrls, states, targs, targPows, angle, fac);
+}
+
+
 
 /*
  * QUREG COMBINATION

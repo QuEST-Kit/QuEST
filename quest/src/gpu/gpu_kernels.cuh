@@ -744,6 +744,38 @@ __global__ void kernel_statevector_anyCtrlAnyTargZOrPhaseGadget_sub(
 
 
 /*
+ * PHASE RAMP
+ */
+
+
+__global__ void kernel_statevec_anyCtrlPhaseRamp_sub(
+    gpu_qcomp* amps, qindex numThreads,
+    _GRID_CONST_OPT const List64 ctrls, qindex ctrlStateMask,
+    _GRID_CONST_OPT const List64 targs, _GRID_CONST_OPT const List64 targPows,
+    qreal angle, gpu_qcomp fac
+) {
+    GET_THREAD_IND(n, numThreads);
+
+    // i = nth local index where ctrl bits are in specified states
+    qindex i = insertBitsWithMaskedValues(n, ctrls.data(), ctrls.size(), ctrlStateMask);
+
+    // v = value encoded by the targeted bits, each with its own significance
+    // (via raw pointers, since List64's bounds-checked indexing is host-only)
+    const int* t = targs.data();
+    const int* p = targPows.data();
+    int numTargs = targs.size();
+
+    qindex v = 0;
+    for (int j=0; j<numTargs; j++)
+        v |= static_cast<qindex>(getBit(i, t[j])) << p[j];
+
+    qreal ang = angle * static_cast<qreal>(v);
+    amps[i] *= fac * getGpuQcomp(cos(ang), sin(ang));
+}
+
+
+
+/*
  * QUREG COMBINATION 
  */
 

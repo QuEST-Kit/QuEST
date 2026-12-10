@@ -944,6 +944,38 @@ INSTANTIATE_FUNC_OPTIMISED_FOR_NUM_CTRLS( void, gpu_statevector_anyCtrlAnyTargZO
 
 
 /*
+ * PHASE RAMP
+ */
+
+
+void gpu_statevec_anyCtrlPhaseRamp_sub(Qureg qureg, ConstList64 ctrls, ConstList64 ctrlStates, ConstList64 targs, ConstList64 targPows, qreal angle, qcomp fac) {
+
+    assert_numCtrlsMatchesNumCtrlStatesAndTemplateParam(ctrls.size(), ctrlStates.size(), -1);
+
+#if QUEST_COMPILE_CUDA || QUEST_COMPILE_CUQUANTUM
+
+    qindex numThreads = qureg.numAmpsPerNode / powerOf2(ctrls.size());
+    int numThreadsPerBlock = gpu_getNumThreadsPerBlock();
+    qindex numBlocks = getNumBlocks(numThreads, numThreadsPerBlock);
+
+    List64 sortedCtrls = util_getSorted(ctrls);
+    qindex ctrlStateMask = util_getBitMask(ctrls, ctrlStates);
+
+    kernel_statevec_anyCtrlPhaseRamp_sub <<<numBlocks, numThreadsPerBlock>>> (
+        getGpuQcompPtr(qureg.gpuAmps), numThreads,
+        sortedCtrls, ctrlStateMask, targs, targPows,
+        angle, getGpuQcomp(fac)
+    );
+    assert_lastKernelLaunchSucceeded(__func__);
+
+#else
+    error_gpuSimButGpuNotCompiled();
+#endif
+}
+
+
+
+/*
  * QUREG COMBINATION
  */
 

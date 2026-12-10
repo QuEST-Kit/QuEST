@@ -1153,6 +1153,89 @@ INSTANTIATE_FUNC_OPTIMISED_FOR_NUM_CTRLS( void, cpu_statevector_anyCtrlAnyTargZO
 
 
 /*
+ * PHASE RAMP
+ */
+
+
+void cpu_statevec_anyCtrlPhaseRamp_sub(
+    Qureg qureg, ConstList64 ctrls, ConstList64 ctrlStates, ConstList64 targs, ConstList64 targPows,
+    qreal angle, qcomp fac
+) {
+    assert_numCtrlsMatchesNumCtrlStatesAndTemplateParam(ctrls.size(), ctrlStates.size(), -1);
+
+    // every amp |i> satisfying ctrls is multiplied by fac * exp(i angle v) where
+    // v = sum_j bit(i, targs[j]) 2^targPows[j]. Since v is a sum of per-bit terms,
+    // the factor is a product of per-bit factors, which we tabulate over chunks
+    // of consecutive bits of i, avoiding evaluating exp() per amplitude
+
+    constexpr int chunkSize = 8;
+    constexpr qindex chunkMask = (1 << chunkSize) - 1;
+
+    // the weight of each suffix bit in v (zero for non-targets)
+    int minBit = 0;
+    int maxBit = 0;
+    vector<qindex> bitWeights(qureg.logNumAmpsPerNode, 0);
+    if (!targs.empty()) {
+        minBit = *std::min_element(targs.begin(), targs.end());
+        maxBit = *std::max_element(targs.begin(), targs.end());
+    }
+    for (size_t j=0; j<targs.size(); j++)
+        bitWeights[targs[j]] = powerOf2(targPows[j]);
+
+    // table[c][x] = exp(i angle w) where w is the weight of chunk c's bits set in x,
+    // with the first chunk's table also absorbing fac
+    int numChunks = 1 + (maxBit - minBit) / chunkSize;
+    vector<cpu_qcomp> tables(numChunks << chunkSize);
+
+    for (int c=0; c<numChunks; c++) {
+        for (qindex x=0; x<=chunkMask; x++) {
+
+            qindex w = 0;
+            for (int b=0; b<chunkSize; b++) {
+                int bit = minBit + c*chunkSize + b;
+                if (bit < qureg.logNumAmpsPerNode && getBit(x, b))
+                    w += bitWeights[bit];
+            }
+
+            qcomp elem = std::exp(1_i * angle * static_cast<qreal>(w));
+            if (c == 0)
+                elem *= fac;
+
+            tables[(c << chunkSize) | x] = getCpuQcomp(elem);
+        }
+    }
+
+    // use cpu_qcomp arithmetic overloads (avoid qcomp's)
+    cpu_qcomp* amps = getCpuQcompPtr(qureg.cpuAmps);
+    const cpu_qcomp* tabs = tables.data();
+
+    // each control qubit halves the needed iterations, each of which modifies 1 amp
+    qindex numIts = qureg.numAmpsPerNode / powerOf2(ctrls.size());
+
+    auto sortedCtrls   = util_getSorted(ctrls);
+    auto ctrlIndMask   = util_getBitMask(ctrls);
+    auto ctrlStateMask = util_getBitMask(ctrls, ctrlStates);
+    int numCtrlBits = ctrls.size();
+
+    #pragma omp parallel for if(qureg.isMultithreaded)
+    for (qindex n=0; n<numIts; n++) {
+
+        // i = nth local index where ctrl bits are in specified states
+        qindex i = insertBitsWithMaskedValues(n, sortedCtrls.data(), numCtrlBits, ctrlIndMask, ctrlStateMask);
+
+        // multiply the factors of every chunk of i's targeted bits
+        qindex j = i >> minBit;
+        cpu_qcomp f = tabs[j & chunkMask];
+        for (int c=1; c<numChunks; c++)
+            f *= tabs[(c << chunkSize) | ((j >> (c*chunkSize)) & chunkMask)];
+
+        amps[i] *= f;
+    }
+}
+
+
+
+/*
  * QUREG COMBINATION
  */
 

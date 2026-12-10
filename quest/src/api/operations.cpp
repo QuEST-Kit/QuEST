@@ -1750,15 +1750,40 @@ qreal applyForcedMultiQubitMeasurement(Qureg qureg, vector<int> qubits, vector<i
  * QFT
  */
 
+static void applyQftPhaseLayer(Qureg qureg, int* targets, int n, bool inverse) {
+
+    // effects the n controlled-phase gates of the n-th QFT layer, i.e. the
+    // phase shift of pi/2^(n-j) between targets[n] and each targets[j<n], as
+    // a single diagonal operator. When targets[n] is 1, it multiplies each
+    // amplitude by exp(i pi v / 2^n), where v is the value of targets[0..n-1]
+    if (n == 0)
+        return;
+
+    qreal angle = (inverse? -1 : 1) * const_PI / powerOf2(n);
+    auto ctrls  = lists_getList64({targets[n]});
+    auto states = lists_getList64({1});
+    auto targs  = lists_getList64(targets, n);
+    localiser_statevec_anyCtrlPhaseRamp(qureg, ctrls, states, targs, angle);
+
+    if (!qureg.isDensityMatrix)
+        return;
+
+    // density matrices additionally receive the conjugate upon the bra qubits
+    ctrls = util_getBraQubits(ctrls, qureg);
+    targs = util_getBraQubits(targs, qureg);
+    localiser_statevec_anyCtrlPhaseRamp(qureg, ctrls, states, targs, -angle);
+}
+
 extern "C" {
 
 void applyQuantumFourierTransform(Qureg qureg, int* targets, int numTargets, bool inverse) {
     validate_quregFields(qureg, __func__);
     validate_targets(qureg, targets, numTargets, __func__);
 
-    /// @todo
-    /// change this placeholder implementation to the bespoke, optimised routine,
-    /// wherein each contiguous controlled-phase gate is merged
+    // the controlled-phase gates following (or, for the inverse, preceding) each
+    // Hadamard commute and are merged into a single diagonal operator, so that
+    // the n-target QFT costs n Hadamards, n diagonals and n/2 SWAPs, rather than
+    // the n(n-1)/2 individual controlled-phase gates of the canonical circuit
 
     int mid = numTargets/2; // floors
 
@@ -1768,21 +1793,14 @@ void applyQuantumFourierTransform(Qureg qureg, int* targets, int numTargets, boo
             applySwap(qureg, targets[n], targets[numTargets-1-n]);
 
         for (int n=0; n<numTargets; n++) {
-            for (int m=0; m<n; m++) {
-                qreal arg = - const_PI / powerOf2(m+1);
-                applyTwoQubitPhaseShift(qureg, targets[n], targets[n-m-1], arg);
-            }
+            applyQftPhaseLayer(qureg, targets, n, inverse);
             applyHadamard(qureg, targets[n]);
         }
 
     } else {
         for (int n=numTargets-1; n>=0; n--) {
             applyHadamard(qureg, targets[n]);
-
-            for (int m=0; m<n; m++) {
-                qreal arg = const_PI / powerOf2(m+1);
-                applyTwoQubitPhaseShift(qureg, targets[n], targets[n-m-1], arg);
-            }
+            applyQftPhaseLayer(qureg, targets, n, inverse);
         }
 
         for (int n=0; n<mid; n++)

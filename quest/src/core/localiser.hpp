@@ -126,6 +126,8 @@ void localiser_statevec_anyCtrlPauliGadget(Qureg qureg, ConstList64 ctrls, Const
 
 void localiser_statevec_anyCtrlPhaseGadget(Qureg qureg, ConstList64 ctrls, ConstList64 ctrlStates, ConstList64 targs, qcomp phase);
 
+void localiser_statevec_anyCtrlPhaseRamp(Qureg qureg, ConstList64 ctrls, ConstList64 ctrlStates, ConstList64 targs, qreal angle);
+
 
 /*
  * QUREG COMBINATION
