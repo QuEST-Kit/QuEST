@@ -22,6 +22,7 @@
 #include "tests/utils/compare.hpp"
 #include "tests/utils/random.hpp"
 
+#include <cmath>
 #include <vector>
 #include <string>
 
@@ -360,7 +361,7 @@ TEST_CASE( "applyTrotterizedUnitaryTimeEvolution", TEST_CATEGORY ) {
             badHamil.numTerms = 0;
             REQUIRE_THROWS_WITH(
                 applyTrotterizedUnitaryTimeEvolution(qureg, badHamil, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("Pauli")
+                ContainsSubstring("PauliStrSum had invalid fields")
             );
         }
 
@@ -369,7 +370,7 @@ TEST_CASE( "applyTrotterizedUnitaryTimeEvolution", TEST_CATEGORY ) {
             PauliStrSum nonHermitian = createInlinePauliStrSum("1+1i X");
             REQUIRE_THROWS_WITH(
                 applyTrotterizedUnitaryTimeEvolution(qureg, nonHermitian, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("Hermitian")
+                ContainsSubstring("PauliStrSum is not Hermitian")
             );
             destroyPauliStrSum(nonHermitian);
         }
@@ -379,7 +380,7 @@ TEST_CASE( "applyTrotterizedUnitaryTimeEvolution", TEST_CATEGORY ) {
             PauliStrSum largeHamil = createHeisenbergHamiltonian(qureg.numQubits + 1);
             REQUIRE_THROWS_WITH(
                 applyTrotterizedUnitaryTimeEvolution(qureg, largeHamil, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("only compatible")
+                ContainsSubstring("only compatible with Quregs of at least")
             );
             destroyPauliStrSum(largeHamil);
         }
@@ -389,7 +390,7 @@ TEST_CASE( "applyTrotterizedUnitaryTimeEvolution", TEST_CATEGORY ) {
             int order = GENERATE(-2, 0, 3);
             REQUIRE_THROWS_WITH(
                 applyTrotterizedUnitaryTimeEvolution(qureg, hamil, 0.1, order, 5, permuteTerms),
-                ContainsSubstring("order")
+                ContainsSubstring("Invalid Trotter order")
             );
         }
 
@@ -398,7 +399,7 @@ TEST_CASE( "applyTrotterizedUnitaryTimeEvolution", TEST_CATEGORY ) {
             int reps = GENERATE(-3, 0);
             REQUIRE_THROWS_WITH(
                 applyTrotterizedUnitaryTimeEvolution(qureg, hamil, 0.1, 4, reps, permuteTerms),
-                ContainsSubstring("repetitions")
+                ContainsSubstring("Invalid number of Trotter repetitions")
             );
         }
 
@@ -554,7 +555,7 @@ TEST_CASE( "applyTrotterizedImaginaryTimeEvolution", TEST_CATEGORY ) {
             badSum.numTerms = 0;
             REQUIRE_THROWS_WITH(
                 applyTrotterizedImaginaryTimeEvolution(qureg, badSum, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("Pauli")
+                ContainsSubstring("PauliStrSum had invalid fields")
             );
         }
 
@@ -563,7 +564,7 @@ TEST_CASE( "applyTrotterizedImaginaryTimeEvolution", TEST_CATEGORY ) {
             PauliStrSum largeSum = createIsingHamiltonian(qureg.numQubits+1, 1.0, 1.0, 0.0);
             REQUIRE_THROWS_WITH(
                 applyTrotterizedImaginaryTimeEvolution(qureg, largeSum, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("only compatible")
+                ContainsSubstring("only compatible with Quregs of at least")
             );
             destroyPauliStrSum(largeSum);
         }
@@ -573,7 +574,7 @@ TEST_CASE( "applyTrotterizedImaginaryTimeEvolution", TEST_CATEGORY ) {
             PauliStrSum nonHermitian = createInlinePauliStrSum("1+1i X");
             REQUIRE_THROWS_WITH(
                 applyTrotterizedImaginaryTimeEvolution(qureg, nonHermitian, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("Hermitian")
+                ContainsSubstring("PauliStrSum is not Hermitian")
             );
             destroyPauliStrSum(nonHermitian);
         }
@@ -583,7 +584,7 @@ TEST_CASE( "applyTrotterizedImaginaryTimeEvolution", TEST_CATEGORY ) {
             int order = GENERATE(-2, 0, 3);
             REQUIRE_THROWS_WITH(
                 applyTrotterizedImaginaryTimeEvolution(qureg, sum, 0.1, order, 5, permuteTerms),
-                ContainsSubstring("order")
+                ContainsSubstring("Invalid Trotter order")
             );
         }
 
@@ -592,7 +593,7 @@ TEST_CASE( "applyTrotterizedImaginaryTimeEvolution", TEST_CATEGORY ) {
             int reps = GENERATE(-3, 0);
             REQUIRE_THROWS_WITH(
                 applyTrotterizedImaginaryTimeEvolution(qureg, sum, 0.1, 4, reps, permuteTerms),
-                ContainsSubstring("repetitions")
+                ContainsSubstring("Invalid number of Trotter repetitions")
             );
         }
 
@@ -608,12 +609,10 @@ TEST_CASE( "applyTrotterizedImaginaryTimeEvolution", TEST_CATEGORY ) {
 
 /**
  * @todo
- * UNTESTED FUNCTIONS (NOT YET VALIDATED BY REFERENCE TESTS)
+ * Extend correctness tests to general Pauli sums and noisy evolution.
  */
 
 TEST_CASE( "applyTrotterizedPauliStrSumGadget", TEST_CATEGORY ) {
-
-    SECTION( LABEL_CORRECTNESS ) {}
 
     SECTION( LABEL_VALIDATION ) {
 
@@ -637,7 +636,7 @@ TEST_CASE( "applyTrotterizedPauliStrSumGadget", TEST_CATEGORY ) {
             badSum.numTerms = 0;
             REQUIRE_THROWS_WITH(
                 applyTrotterizedPauliStrSumGadget(qureg, badSum, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("Pauli")
+                ContainsSubstring("PauliStrSum had invalid fields")
             );
         }
 
@@ -646,7 +645,7 @@ TEST_CASE( "applyTrotterizedPauliStrSumGadget", TEST_CATEGORY ) {
             PauliStrSum largeSum = createHeisenbergHamiltonian(qureg.numQubits + 1);
             REQUIRE_THROWS_WITH(
                 applyTrotterizedPauliStrSumGadget(qureg, largeSum, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("only compatible")
+                ContainsSubstring("only compatible with Quregs of at least")
             );
             destroyPauliStrSum(largeSum);
         }
@@ -656,7 +655,7 @@ TEST_CASE( "applyTrotterizedPauliStrSumGadget", TEST_CATEGORY ) {
             PauliStrSum nonHermitian = createInlinePauliStrSum("1+1i X");
             REQUIRE_THROWS_WITH(
                 applyTrotterizedPauliStrSumGadget(qureg, nonHermitian, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("Hermitian")
+                ContainsSubstring("PauliStrSum is not Hermitian")
             );
             destroyPauliStrSum(nonHermitian);
         }
@@ -666,7 +665,7 @@ TEST_CASE( "applyTrotterizedPauliStrSumGadget", TEST_CATEGORY ) {
             int order = GENERATE(-2, 0, 3);
             REQUIRE_THROWS_WITH(
                 applyTrotterizedPauliStrSumGadget(qureg, sum, 0.1, order, 5, permuteTerms),
-                ContainsSubstring("order")
+                ContainsSubstring("Invalid Trotter order")
             );
         }
 
@@ -675,7 +674,7 @@ TEST_CASE( "applyTrotterizedPauliStrSumGadget", TEST_CATEGORY ) {
             int reps = GENERATE(-3, 0);
             REQUIRE_THROWS_WITH(
                 applyTrotterizedPauliStrSumGadget(qureg, sum, 0.1, 4, reps, permuteTerms),
-                ContainsSubstring("repetitions")
+                ContainsSubstring("Invalid number of Trotter repetitions")
             );
         }
 
@@ -692,12 +691,28 @@ TEST_CASE( "applyTrotterizedPauliStrSumGadget", TEST_CATEGORY ) {
 
 TEST_CASE( "applyTrotterizedControlledPauliStrSumGadget", TEST_CATEGORY ) {
 
-    SECTION( LABEL_CORRECTNESS ) {}
+    SECTION( LABEL_CORRECTNESS ) {
+
+        // A single X term flips the target with probability sin^2(angle)
+        // exactly when the control bits match.
+        Qureg qureg = GENERATE(getArbitraryCachedStatevec(), getArbitraryCachedDensmatr());
+        PauliStrSum sum = createInlinePauliStrSum("1 XI");
+        int basis = GENERATE( range(0, 2) );
+        qreal angle = 0.5;
+        qreal prob = (basis == 1)? std::sin(angle) * std::sin(angle) : 0;
+        initClassicalState(qureg, basis);
+
+        applyTrotterizedControlledPauliStrSumGadget(qureg, 0, sum, angle, 1, 1, false);
+        REQUIRE_AGREE(calcProbOfBasisState(qureg, basis), 1 - prob);
+        REQUIRE_AGREE(calcProbOfBasisState(qureg, basis + 2), prob);
+
+        destroyPauliStrSum(sum);
+    }
 
     SECTION( LABEL_VALIDATION ) {
 
         Qureg qureg = GENERATE(getArbitraryCachedStatevec(), getArbitraryCachedDensmatr());
-        PauliStrSum sum = createInlinePauliStrSum("1 XYI \n 2 ZZI");
+        PauliStrSum sum = createInlinePauliStrSum("1 XII \n 2 IZI");
         int ctrl = 0;
         bool permuteTerms = false;
 
@@ -717,7 +732,7 @@ TEST_CASE( "applyTrotterizedControlledPauliStrSumGadget", TEST_CATEGORY ) {
             badSum.numTerms = 0;
             REQUIRE_THROWS_WITH(
                 applyTrotterizedControlledPauliStrSumGadget(qureg, ctrl, badSum, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("Pauli")
+                ContainsSubstring("PauliStrSum had invalid fields")
             );
         }
 
@@ -726,7 +741,7 @@ TEST_CASE( "applyTrotterizedControlledPauliStrSumGadget", TEST_CATEGORY ) {
             PauliStrSum largeSum = createHeisenbergHamiltonian(qureg.numQubits + 1);
             REQUIRE_THROWS_WITH(
                 applyTrotterizedControlledPauliStrSumGadget(qureg, ctrl, largeSum, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("only compatible")
+                ContainsSubstring("only compatible with Quregs of at least")
             );
             destroyPauliStrSum(largeSum);
         }
@@ -736,7 +751,7 @@ TEST_CASE( "applyTrotterizedControlledPauliStrSumGadget", TEST_CATEGORY ) {
             PauliStrSum nonHermitian = createInlinePauliStrSum("1+1i X");
             REQUIRE_THROWS_WITH(
                 applyTrotterizedControlledPauliStrSumGadget(qureg, ctrl, nonHermitian, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("Hermitian")
+                ContainsSubstring("PauliStrSum is not Hermitian")
             );
             destroyPauliStrSum(nonHermitian);
         }
@@ -746,7 +761,7 @@ TEST_CASE( "applyTrotterizedControlledPauliStrSumGadget", TEST_CATEGORY ) {
             int order = GENERATE(-2, 0, 3);
             REQUIRE_THROWS_WITH(
                 applyTrotterizedControlledPauliStrSumGadget(qureg, ctrl, sum, 0.1, order, 5, permuteTerms),
-                ContainsSubstring("order")
+                ContainsSubstring("Invalid Trotter order")
             );
         }
 
@@ -755,7 +770,7 @@ TEST_CASE( "applyTrotterizedControlledPauliStrSumGadget", TEST_CATEGORY ) {
             int reps = GENERATE(-3, 0);
             REQUIRE_THROWS_WITH(
                 applyTrotterizedControlledPauliStrSumGadget(qureg, ctrl, sum, 0.1, 4, reps, permuteTerms),
-                ContainsSubstring("repetitions")
+                ContainsSubstring("Invalid number of Trotter repetitions")
             );
         }
 
@@ -764,7 +779,7 @@ TEST_CASE( "applyTrotterizedControlledPauliStrSumGadget", TEST_CATEGORY ) {
             int badCtrl = GENERATE_COPY(-1, qureg.numQubits);
             REQUIRE_THROWS_WITH(
                 applyTrotterizedControlledPauliStrSumGadget(qureg, badCtrl, sum, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("Invalid control")
+                ContainsSubstring("Invalid control qubit")
             );
         }
 
@@ -773,7 +788,7 @@ TEST_CASE( "applyTrotterizedControlledPauliStrSumGadget", TEST_CATEGORY ) {
             int badCtrl = 1;
             REQUIRE_THROWS_WITH(
                 applyTrotterizedControlledPauliStrSumGadget(qureg, badCtrl, sum, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("control qubit overlaps")
+                ContainsSubstring("control qubit overlaps a non-identity Pauli operator")
             );
         }
 
@@ -790,12 +805,29 @@ TEST_CASE( "applyTrotterizedControlledPauliStrSumGadget", TEST_CATEGORY ) {
 
 TEST_CASE( "applyTrotterizedMultiControlledPauliStrSumGadget", TEST_CATEGORY ) {
 
-    SECTION( LABEL_CORRECTNESS ) {}
+    SECTION( LABEL_CORRECTNESS ) {
+
+        // A single X term flips the target with probability sin^2(angle)
+        // exactly when the control bits match.
+        Qureg qureg = GENERATE(getArbitraryCachedStatevec(), getArbitraryCachedDensmatr());
+        PauliStrSum sum = createInlinePauliStrSum("1 XII");
+        vector<int> ctrls = {0, 1};
+        int basis = GENERATE( range(0, 4) );
+        qreal angle = 0.5;
+        qreal prob = (basis == 3)? std::sin(angle) * std::sin(angle) : 0;
+        initClassicalState(qureg, basis);
+
+        applyTrotterizedMultiControlledPauliStrSumGadget(qureg, ctrls, sum, angle, 1, 1, false);
+        REQUIRE_AGREE(calcProbOfBasisState(qureg, basis), 1 - prob);
+        REQUIRE_AGREE(calcProbOfBasisState(qureg, basis + 4), prob);
+
+        destroyPauliStrSum(sum);
+    }
 
     SECTION( LABEL_VALIDATION ) {
 
         Qureg qureg = GENERATE(getArbitraryCachedStatevec(), getArbitraryCachedDensmatr());
-        PauliStrSum sum = createInlinePauliStrSum("1 XYII \n 2 ZZII");
+        PauliStrSum sum = createInlinePauliStrSum("1 XII \n 2 ZII");
         vector<int> ctrls = {0, 1};
         bool permuteTerms = false;
 
@@ -815,7 +847,7 @@ TEST_CASE( "applyTrotterizedMultiControlledPauliStrSumGadget", TEST_CATEGORY ) {
             badSum.numTerms = 0;
             REQUIRE_THROWS_WITH(
                 applyTrotterizedMultiControlledPauliStrSumGadget(qureg, ctrls, badSum, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("Pauli")
+                ContainsSubstring("PauliStrSum had invalid fields")
             );
         }
 
@@ -824,7 +856,7 @@ TEST_CASE( "applyTrotterizedMultiControlledPauliStrSumGadget", TEST_CATEGORY ) {
             PauliStrSum largeSum = createHeisenbergHamiltonian(qureg.numQubits + 1);
             REQUIRE_THROWS_WITH(
                 applyTrotterizedMultiControlledPauliStrSumGadget(qureg, ctrls, largeSum, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("only compatible")
+                ContainsSubstring("only compatible with Quregs of at least")
             );
             destroyPauliStrSum(largeSum);
         }
@@ -834,7 +866,7 @@ TEST_CASE( "applyTrotterizedMultiControlledPauliStrSumGadget", TEST_CATEGORY ) {
             PauliStrSum nonHermitian = createInlinePauliStrSum("1+1i X");
             REQUIRE_THROWS_WITH(
                 applyTrotterizedMultiControlledPauliStrSumGadget(qureg, ctrls, nonHermitian, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("Hermitian")
+                ContainsSubstring("PauliStrSum is not Hermitian")
             );
             destroyPauliStrSum(nonHermitian);
         }
@@ -844,7 +876,7 @@ TEST_CASE( "applyTrotterizedMultiControlledPauliStrSumGadget", TEST_CATEGORY ) {
             int order = GENERATE(-2, 0, 3);
             REQUIRE_THROWS_WITH(
                 applyTrotterizedMultiControlledPauliStrSumGadget(qureg, ctrls, sum, 0.1, order, 5, permuteTerms),
-                ContainsSubstring("order")
+                ContainsSubstring("Invalid Trotter order")
             );
         }
 
@@ -853,27 +885,29 @@ TEST_CASE( "applyTrotterizedMultiControlledPauliStrSumGadget", TEST_CATEGORY ) {
             int reps = GENERATE(-3, 0);
             REQUIRE_THROWS_WITH(
                 applyTrotterizedMultiControlledPauliStrSumGadget(qureg, ctrls, sum, 0.1, 4, reps, permuteTerms),
-                ContainsSubstring("repetitions")
+                ContainsSubstring("Invalid number of Trotter repetitions")
             );
         }
 
         SECTION( "invalid control" ) {
 
             vector<int> badCtrls = ctrls;
-            badCtrls[0] = GENERATE_COPY(-1, qureg.numQubits);
+            int ind = GENERATE_COPY( range(0, (int) ctrls.size()) );
+            badCtrls[ind] = GENERATE_COPY( -1, qureg.numQubits );
             REQUIRE_THROWS_WITH(
                 applyTrotterizedMultiControlledPauliStrSumGadget(qureg, badCtrls, sum, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("Invalid control")
+                ContainsSubstring("Invalid control qubit")
             );
         }
 
         SECTION( "control and target collision" ) {
 
             vector<int> badCtrls = ctrls;
-            badCtrls[0] = 2;
+            int ind = GENERATE_COPY( range(0, (int) ctrls.size()) );
+            badCtrls[ind] = 2;
             REQUIRE_THROWS_WITH(
                 applyTrotterizedMultiControlledPauliStrSumGadget(qureg, badCtrls, sum, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("control qubit overlaps")
+                ContainsSubstring("control qubit overlaps a non-identity Pauli operator")
             );
         }
 
@@ -909,12 +943,30 @@ TEST_CASE( "applyTrotterizedMultiControlledPauliStrSumGadget", TEST_CATEGORY ) {
 
 TEST_CASE( "applyTrotterizedMultiStateControlledPauliStrSumGadget", TEST_CATEGORY ) {
 
-    SECTION( LABEL_CORRECTNESS ) {}
+    SECTION( LABEL_CORRECTNESS ) {
+
+        // A single X term flips the target with probability sin^2(angle)
+        // exactly when the control bits match.
+        Qureg qureg = GENERATE(getArbitraryCachedStatevec(), getArbitraryCachedDensmatr());
+        PauliStrSum sum = createInlinePauliStrSum("1 XII");
+        vector<int> ctrls = {0, 1};
+        vector<int> states = {1, GENERATE( 0, 1 )};
+        int basis = GENERATE( range(0, 4) );
+        qreal angle = 0.5;
+        qreal prob = (basis == 1 + 2 * states[1])? std::sin(angle) * std::sin(angle) : 0;
+        initClassicalState(qureg, basis);
+
+        applyTrotterizedMultiStateControlledPauliStrSumGadget(qureg, ctrls, states, sum, angle, 1, 1, false);
+        REQUIRE_AGREE(calcProbOfBasisState(qureg, basis), 1 - prob);
+        REQUIRE_AGREE(calcProbOfBasisState(qureg, basis + 4), prob);
+
+        destroyPauliStrSum(sum);
+    }
 
     SECTION( LABEL_VALIDATION ) {
 
         Qureg qureg = GENERATE(getArbitraryCachedStatevec(), getArbitraryCachedDensmatr());
-        PauliStrSum sum = createInlinePauliStrSum("1 XYII \n 2 ZZII");
+        PauliStrSum sum = createInlinePauliStrSum("1 XII \n 2 ZII");
         vector<int> ctrls = {0, 1};
         vector<int> states = {1, 0};
         bool permuteTerms = false;
@@ -935,7 +987,7 @@ TEST_CASE( "applyTrotterizedMultiStateControlledPauliStrSumGadget", TEST_CATEGOR
             badSum.numTerms = 0;
             REQUIRE_THROWS_WITH(
                 applyTrotterizedMultiStateControlledPauliStrSumGadget(qureg, ctrls, states, badSum, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("Pauli")
+                ContainsSubstring("PauliStrSum had invalid fields")
             );
         }
 
@@ -944,7 +996,7 @@ TEST_CASE( "applyTrotterizedMultiStateControlledPauliStrSumGadget", TEST_CATEGOR
             PauliStrSum largeSum = createHeisenbergHamiltonian(qureg.numQubits + 1);
             REQUIRE_THROWS_WITH(
                 applyTrotterizedMultiStateControlledPauliStrSumGadget(qureg, ctrls, states, largeSum, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("only compatible")
+                ContainsSubstring("only compatible with Quregs of at least")
             );
             destroyPauliStrSum(largeSum);
         }
@@ -954,7 +1006,7 @@ TEST_CASE( "applyTrotterizedMultiStateControlledPauliStrSumGadget", TEST_CATEGOR
             PauliStrSum nonHermitian = createInlinePauliStrSum("1+1i X");
             REQUIRE_THROWS_WITH(
                 applyTrotterizedMultiStateControlledPauliStrSumGadget(qureg, ctrls, states, nonHermitian, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("Hermitian")
+                ContainsSubstring("PauliStrSum is not Hermitian")
             );
             destroyPauliStrSum(nonHermitian);
         }
@@ -964,7 +1016,7 @@ TEST_CASE( "applyTrotterizedMultiStateControlledPauliStrSumGadget", TEST_CATEGOR
             int order = GENERATE(-2, 0, 3);
             REQUIRE_THROWS_WITH(
                 applyTrotterizedMultiStateControlledPauliStrSumGadget(qureg, ctrls, states, sum, 0.1, order, 5, permuteTerms),
-                ContainsSubstring("order")
+                ContainsSubstring("Invalid Trotter order")
             );
         }
 
@@ -973,24 +1025,26 @@ TEST_CASE( "applyTrotterizedMultiStateControlledPauliStrSumGadget", TEST_CATEGOR
             int reps = GENERATE(-3, 0);
             REQUIRE_THROWS_WITH(
                 applyTrotterizedMultiStateControlledPauliStrSumGadget(qureg, ctrls, states, sum, 0.1, 4, reps, permuteTerms),
-                ContainsSubstring("repetitions")
+                ContainsSubstring("Invalid number of Trotter repetitions")
             );
         }
 
         SECTION( "invalid control" ) {
 
             vector<int> badCtrls = ctrls;
-            badCtrls[0] = GENERATE_COPY(-1, qureg.numQubits);
+            int ind = GENERATE_COPY( range(0, (int) ctrls.size()) );
+            badCtrls[ind] = GENERATE_COPY( -1, qureg.numQubits );
             REQUIRE_THROWS_WITH(
                 applyTrotterizedMultiStateControlledPauliStrSumGadget(qureg, badCtrls, states, sum, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("Invalid control")
+                ContainsSubstring("Invalid control qubit")
             );
         }
 
         SECTION( "invalid control states" ) {
 
             vector<int> badStates = states;
-            badStates[0] = GENERATE(-1, 3);
+            int ind = GENERATE_COPY( range(0, (int) states.size()) );
+            badStates[ind] = GENERATE( -1, 2 );
             REQUIRE_THROWS_WITH(
                 applyTrotterizedMultiStateControlledPauliStrSumGadget(qureg, ctrls, badStates, sum, 0.1, 4, 5, permuteTerms),
                 ContainsSubstring("invalid control-state")
@@ -1000,10 +1054,11 @@ TEST_CASE( "applyTrotterizedMultiStateControlledPauliStrSumGadget", TEST_CATEGOR
         SECTION( "control and target collision" ) {
 
             vector<int> badCtrls = ctrls;
-            badCtrls[0] = 2;
+            int ind = GENERATE_COPY( range(0, (int) ctrls.size()) );
+            badCtrls[ind] = 2;
             REQUIRE_THROWS_WITH(
                 applyTrotterizedMultiStateControlledPauliStrSumGadget(qureg, badCtrls, states, sum, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("control qubit overlaps")
+                ContainsSubstring("control qubit overlaps a non-identity Pauli operator")
             );
         }
 
@@ -1029,10 +1084,10 @@ TEST_CASE( "applyTrotterizedMultiStateControlledPauliStrSumGadget", TEST_CATEGOR
         SECTION( "number of controls and states" ) {
 
             vector<int> badStates = states;
-            badStates.push_back(0);
+            badStates.resize(GENERATE( 1, 3 ));
             REQUIRE_THROWS_WITH(
                 applyTrotterizedMultiStateControlledPauliStrSumGadget(qureg, ctrls, badStates, sum, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("number of control qubits")
+                ContainsSubstring("differing number of control qubits")
             );
         }
 
@@ -1048,8 +1103,6 @@ TEST_CASE( "applyTrotterizedMultiStateControlledPauliStrSumGadget", TEST_CATEGOR
 
 
 TEST_CASE( "applyTrotterizedNonUnitaryPauliStrSumGadget", TEST_CATEGORY ) {
-
-    SECTION( LABEL_CORRECTNESS ) {}
 
     SECTION( LABEL_VALIDATION ) {
 
@@ -1073,7 +1126,7 @@ TEST_CASE( "applyTrotterizedNonUnitaryPauliStrSumGadget", TEST_CATEGORY ) {
             badSum.numTerms = 0;
             REQUIRE_THROWS_WITH(
                 applyTrotterizedNonUnitaryPauliStrSumGadget(qureg, badSum, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("Pauli")
+                ContainsSubstring("PauliStrSum had invalid fields")
             );
         }
 
@@ -1082,7 +1135,7 @@ TEST_CASE( "applyTrotterizedNonUnitaryPauliStrSumGadget", TEST_CATEGORY ) {
             PauliStrSum largeSum = createHeisenbergHamiltonian(qureg.numQubits + 1);
             REQUIRE_THROWS_WITH(
                 applyTrotterizedNonUnitaryPauliStrSumGadget(qureg, largeSum, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("only compatible")
+                ContainsSubstring("only compatible with Quregs of at least")
             );
             destroyPauliStrSum(largeSum);
         }
@@ -1092,7 +1145,7 @@ TEST_CASE( "applyTrotterizedNonUnitaryPauliStrSumGadget", TEST_CATEGORY ) {
             int order = GENERATE(-2, 0, 3);
             REQUIRE_THROWS_WITH(
                 applyTrotterizedNonUnitaryPauliStrSumGadget(qureg, sum, 0.1, order, 5, permuteTerms),
-                ContainsSubstring("order")
+                ContainsSubstring("Invalid Trotter order")
             );
         }
 
@@ -1101,7 +1154,7 @@ TEST_CASE( "applyTrotterizedNonUnitaryPauliStrSumGadget", TEST_CATEGORY ) {
             int reps = GENERATE(-3, 0);
             REQUIRE_THROWS_WITH(
                 applyTrotterizedNonUnitaryPauliStrSumGadget(qureg, sum, 0.1, 4, reps, permuteTerms),
-                ContainsSubstring("repetitions")
+                ContainsSubstring("Invalid number of Trotter repetitions")
             );
         }
 
@@ -1118,15 +1171,13 @@ TEST_CASE( "applyTrotterizedNonUnitaryPauliStrSumGadget", TEST_CATEGORY ) {
 
 TEST_CASE( "applyTrotterizedNoisyTimeEvolution", TEST_CATEGORY ) {
 
-    SECTION( LABEL_CORRECTNESS ) {}
-
     SECTION( LABEL_VALIDATION ) {
 
         Qureg qureg = getArbitraryCachedDensmatr();
         PauliStrSum hamil = createHeisenbergHamiltonian(qureg.numQubits);
-        PauliStrSum jump  = createInlinePauliStrSum("0.5 X");
-        qreal damp = 0.1;
-        int numJumps = 1;
+        PauliStrSum jumps[] = {createInlinePauliStrSum("0.5 X"), createInlinePauliStrSum("1+1i Y")};
+        qreal damps[] = {0.1, 0.2};
+        int numJumps = 2;
         bool permuteTerms = false;
 
         SECTION( "qureg uninitialised" ) {
@@ -1134,7 +1185,7 @@ TEST_CASE( "applyTrotterizedNoisyTimeEvolution", TEST_CATEGORY ) {
             Qureg badQureg = qureg;
             badQureg.numQubits = -1;
             REQUIRE_THROWS_WITH(
-                applyTrotterizedNoisyTimeEvolution(badQureg, hamil, &damp, &jump, numJumps, 0.1, 4, 5, permuteTerms),
+                applyTrotterizedNoisyTimeEvolution(badQureg, hamil, damps, jumps, numJumps, 0.1, 4, 5, permuteTerms),
                 ContainsSubstring("invalid Qureg")
             );
         }
@@ -1143,7 +1194,7 @@ TEST_CASE( "applyTrotterizedNoisyTimeEvolution", TEST_CATEGORY ) {
 
             Qureg badQureg = getArbitraryCachedStatevec();
             REQUIRE_THROWS_WITH(
-                applyTrotterizedNoisyTimeEvolution(badQureg, hamil, &damp, &jump, numJumps, 0.1, 4, 5, permuteTerms),
+                applyTrotterizedNoisyTimeEvolution(badQureg, hamil, damps, jumps, numJumps, 0.1, 4, 5, permuteTerms),
                 ContainsSubstring("received a statevector")
             );
         }
@@ -1153,18 +1204,19 @@ TEST_CASE( "applyTrotterizedNoisyTimeEvolution", TEST_CATEGORY ) {
             PauliStrSum badHamil = hamil;
             badHamil.numTerms = 0;
             REQUIRE_THROWS_WITH(
-                applyTrotterizedNoisyTimeEvolution(qureg, badHamil, &damp, &jump, numJumps, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("Pauli")
+                applyTrotterizedNoisyTimeEvolution(qureg, badHamil, damps, jumps, numJumps, 0.1, 4, 5, permuteTerms),
+                ContainsSubstring("PauliStrSum had invalid fields")
             );
         }
 
         SECTION( "jump operator uninitialized" ) {
 
-            PauliStrSum badJump = jump;
-            badJump.numTerms = 0;
+            int ind = GENERATE_COPY( range(0, numJumps) );
+            PauliStrSum badJumps[] = {jumps[0], jumps[1]};
+            badJumps[ind].numTerms = 0;
             REQUIRE_THROWS_WITH(
-                applyTrotterizedNoisyTimeEvolution(qureg, hamil, &damp, &badJump, numJumps, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("Pauli")
+                applyTrotterizedNoisyTimeEvolution(qureg, hamil, damps, badJumps, numJumps, 0.1, 4, 5, permuteTerms),
+                ContainsSubstring("PauliStrSum had invalid fields")
             );
         }
 
@@ -1172,18 +1224,21 @@ TEST_CASE( "applyTrotterizedNoisyTimeEvolution", TEST_CATEGORY ) {
 
             PauliStrSum largeHamil = createHeisenbergHamiltonian(qureg.numQubits + 1);
             REQUIRE_THROWS_WITH(
-                applyTrotterizedNoisyTimeEvolution(qureg, largeHamil, &damp, &jump, numJumps, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("only compatible")
+                applyTrotterizedNoisyTimeEvolution(qureg, largeHamil, damps, jumps, numJumps, 0.1, 4, 5, permuteTerms),
+                ContainsSubstring("only compatible with Quregs of at least")
             );
             destroyPauliStrSum(largeHamil);
         }
 
         SECTION( "jump operator exceeds qureg qubits" ) {
 
+            int ind = GENERATE_COPY( range(0, numJumps) );
+            PauliStrSum badJumps[] = {jumps[0], jumps[1]};
             PauliStrSum largeJump = createHeisenbergHamiltonian(qureg.numQubits + 1);
+            badJumps[ind] = largeJump;
             REQUIRE_THROWS_WITH(
-                applyTrotterizedNoisyTimeEvolution(qureg, hamil, &damp, &largeJump, numJumps, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("only compatible")
+                applyTrotterizedNoisyTimeEvolution(qureg, hamil, damps, badJumps, numJumps, 0.1, 4, 5, permuteTerms),
+                ContainsSubstring("only compatible with Quregs of at least")
             );
             destroyPauliStrSum(largeJump);
         }
@@ -1192,8 +1247,8 @@ TEST_CASE( "applyTrotterizedNoisyTimeEvolution", TEST_CATEGORY ) {
 
             PauliStrSum nonHermitian = createInlinePauliStrSum("1+1i X");
             REQUIRE_THROWS_WITH(
-                applyTrotterizedNoisyTimeEvolution(qureg, nonHermitian, &damp, &jump, numJumps, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("Hermitian")
+                applyTrotterizedNoisyTimeEvolution(qureg, nonHermitian, damps, jumps, numJumps, 0.1, 4, 5, permuteTerms),
+                ContainsSubstring("PauliStrSum is not Hermitian")
             );
             destroyPauliStrSum(nonHermitian);
         }
@@ -1202,8 +1257,8 @@ TEST_CASE( "applyTrotterizedNoisyTimeEvolution", TEST_CATEGORY ) {
 
             int order = GENERATE(-2, 0, 3);
             REQUIRE_THROWS_WITH(
-                applyTrotterizedNoisyTimeEvolution(qureg, hamil, &damp, &jump, numJumps, 0.1, order, 5, permuteTerms),
-                ContainsSubstring("order")
+                applyTrotterizedNoisyTimeEvolution(qureg, hamil, damps, jumps, numJumps, 0.1, order, 5, permuteTerms),
+                ContainsSubstring("Invalid Trotter order")
             );
         }
 
@@ -1211,27 +1266,41 @@ TEST_CASE( "applyTrotterizedNoisyTimeEvolution", TEST_CATEGORY ) {
 
             int reps = GENERATE(-3, 0);
             REQUIRE_THROWS_WITH(
-                applyTrotterizedNoisyTimeEvolution(qureg, hamil, &damp, &jump, numJumps, 0.1, 4, reps, permuteTerms),
-                ContainsSubstring("repetitions")
+                applyTrotterizedNoisyTimeEvolution(qureg, hamil, damps, jumps, numJumps, 0.1, 4, reps, permuteTerms),
+                ContainsSubstring("Invalid number of Trotter repetitions")
             );
         }
 
         SECTION( "invalid number of jumps" ) {
 
-            int badNumJumps = GENERATE(-1, -3);
+            int badNumJumps = -1;
             REQUIRE_THROWS_WITH(
-                applyTrotterizedNoisyTimeEvolution(qureg, hamil, &damp, &jump, badNumJumps, 0.1, 4, 5, permuteTerms),
-                ContainsSubstring("number of jump")
+                applyTrotterizedNoisyTimeEvolution(qureg, hamil, damps, jumps, badNumJumps, 0.1, 4, 5, permuteTerms),
+                ContainsSubstring("number of jump operators must be zero or positive")
             );
         }
 
         SECTION( "negative damping rate" ) {
 
-            qreal badDamp = GENERATE(-1., -3.);
+            int ind = GENERATE_COPY( range(0, numJumps) );
+            damps[ind] = -2 * getQuESTValidationEpsilon();
             REQUIRE_THROWS_WITH(
-                applyTrotterizedNoisyTimeEvolution(qureg, hamil, &badDamp, &jump, numJumps, 0.1, 4, 5, permuteTerms),
+                applyTrotterizedNoisyTimeEvolution(qureg, hamil, damps, jumps, numJumps, 0.1, 4, 5, permuteTerms),
                 ContainsSubstring("damping rates were negative")
             );
+        }
+
+        SECTION( "no jump operators" ) {
+
+            initZeroState(qureg);
+            REQUIRE_NOTHROW( applyTrotterizedNoisyTimeEvolution(qureg, hamil, nullptr, nullptr, 0, 0.1, 1, 1, permuteTerms) );
+        }
+
+        SECTION( "non-Hermitian jump and damping at the validation tolerance" ) {
+
+            initZeroState(qureg);
+            damps[0] = -getQuESTValidationEpsilon();
+            REQUIRE_NOTHROW( applyTrotterizedNoisyTimeEvolution(qureg, hamil, damps, jumps, numJumps, 0.1, 1, 1, permuteTerms) );
         }
 
         SECTION( "sum ordering allocation failure" ) {
@@ -1247,7 +1316,8 @@ TEST_CASE( "applyTrotterizedNoisyTimeEvolution", TEST_CATEGORY ) {
         }
 
         destroyPauliStrSum(hamil);
-        destroyPauliStrSum(jump);
+        for (auto jump : jumps)
+            destroyPauliStrSum(jump);
     }
 
 }
