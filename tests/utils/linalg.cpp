@@ -378,16 +378,19 @@ qmatrix getOrthonormalisedRows(qmatrix matr) {
 
     // perform the Gram-Schmidt process, processing each row of matr in-turn
     for (size_t i=0; i<matr.size(); i++) {
-        qvector row = matr[i];
-        
-        // compute new orthogonal row by subtracting proj row onto prevs
-        for (int k=i-1; k>=0; k--) {
 
-            // compute inner_product(row, prev) = row . conj(prev)
-            qcomp prod = getInnerProduct(matr[k], row);
-                            
-            // subtract (proj row onto prev) = (prod * prev) from final row
-            matr[i] -= prod * matr[k];
+        // perform two passes, improving numerical stability (yes, really!)
+        for (int pass=0; pass<2; pass++) {
+
+            // compute new orthogonal row by subtracting proj row onto prevs
+            for (size_t k=0; k<i; k++) {
+
+                // compute inner_product(row, prev) = row . conj(prev)
+                qcomp prod = getInnerProduct(matr[k], matr[i]);
+
+                // subtract (proj row onto prev) = (prod * prev) from final row
+                matr[i] -= prod * matr[k];
+            }
         }
     
         // normalise the row 
