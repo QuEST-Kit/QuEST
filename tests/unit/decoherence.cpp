@@ -306,7 +306,8 @@ TEST_CASE( "mixKrausMap", TEST_CATEGORY ) {
         SECTION( "map unsynced" ) {
 
             KrausMap map = createKrausMap(1, 1);
-            REQUIRE_THROWS_WITH( mixKrausMap(qureg, &targ, 1, map), ContainsSubstring("sync") );
+            // Parenthesise the function name to avoid the v3 warning pragma inside the assertion.
+            REQUIRE_THROWS_WITH( (mixKrausMap)(qureg, &targ, 1, map), ContainsSubstring("sync") );
             destroyKrausMap(map);
         }
     }

@@ -180,6 +180,7 @@ TEST_CASE( "calcExpecDiagonalOp", "[calculations]" ) {
         SECTION( "mismatching size" ) {
             
             DiagonalOp op = createDiagonalOp(NUM_QUBITS + 1, getQuESTEnv());
+            syncDiagonalOp(op);
             
             REQUIRE_THROWS_WITH( calcExpecDiagonalOp(vec, op), ContainsSubstring("different number of qubits"));
             REQUIRE_THROWS_WITH( calcExpecDiagonalOp(mat, op), ContainsSubstring("different number of qubits"));
