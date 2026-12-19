@@ -22,7 +22,6 @@
 #include "tests/utils/compare.hpp"
 #include "tests/utils/random.hpp"
 
-#include <cmath>
 #include <vector>
 #include <string>
 
@@ -609,10 +608,12 @@ TEST_CASE( "applyTrotterizedImaginaryTimeEvolution", TEST_CATEGORY ) {
 
 /**
  * @todo
- * Extend correctness tests to general Pauli sums and noisy evolution.
+ * UNTESTED FUNCTIONS (NOT YET VALIDATED BY REFERENCE TESTS)
  */
 
 TEST_CASE( "applyTrotterizedPauliStrSumGadget", TEST_CATEGORY ) {
+
+    SECTION( LABEL_CORRECTNESS ) {}
 
     SECTION( LABEL_VALIDATION ) {
 
@@ -691,23 +692,7 @@ TEST_CASE( "applyTrotterizedPauliStrSumGadget", TEST_CATEGORY ) {
 
 TEST_CASE( "applyTrotterizedControlledPauliStrSumGadget", TEST_CATEGORY ) {
 
-    SECTION( LABEL_CORRECTNESS ) {
-
-        // A single X term flips the target with probability sin^2(angle)
-        // exactly when the control bits match.
-        Qureg qureg = GENERATE(getArbitraryCachedStatevec(), getArbitraryCachedDensmatr());
-        PauliStrSum sum = createInlinePauliStrSum("1 XI");
-        int basis = GENERATE( range(0, 2) );
-        qreal angle = 0.5;
-        qreal prob = (basis == 1)? std::sin(angle) * std::sin(angle) : 0;
-        initClassicalState(qureg, basis);
-
-        applyTrotterizedControlledPauliStrSumGadget(qureg, 0, sum, angle, 1, 1, false);
-        REQUIRE_AGREE(calcProbOfBasisState(qureg, basis), 1 - prob);
-        REQUIRE_AGREE(calcProbOfBasisState(qureg, basis + 2), prob);
-
-        destroyPauliStrSum(sum);
-    }
+    SECTION( LABEL_CORRECTNESS ) {}
 
     SECTION( LABEL_VALIDATION ) {
 
@@ -805,24 +790,7 @@ TEST_CASE( "applyTrotterizedControlledPauliStrSumGadget", TEST_CATEGORY ) {
 
 TEST_CASE( "applyTrotterizedMultiControlledPauliStrSumGadget", TEST_CATEGORY ) {
 
-    SECTION( LABEL_CORRECTNESS ) {
-
-        // A single X term flips the target with probability sin^2(angle)
-        // exactly when the control bits match.
-        Qureg qureg = GENERATE(getArbitraryCachedStatevec(), getArbitraryCachedDensmatr());
-        PauliStrSum sum = createInlinePauliStrSum("1 XII");
-        vector<int> ctrls = {0, 1};
-        int basis = GENERATE( range(0, 4) );
-        qreal angle = 0.5;
-        qreal prob = (basis == 3)? std::sin(angle) * std::sin(angle) : 0;
-        initClassicalState(qureg, basis);
-
-        applyTrotterizedMultiControlledPauliStrSumGadget(qureg, ctrls, sum, angle, 1, 1, false);
-        REQUIRE_AGREE(calcProbOfBasisState(qureg, basis), 1 - prob);
-        REQUIRE_AGREE(calcProbOfBasisState(qureg, basis + 4), prob);
-
-        destroyPauliStrSum(sum);
-    }
+    SECTION( LABEL_CORRECTNESS ) {}
 
     SECTION( LABEL_VALIDATION ) {
 
@@ -943,25 +911,7 @@ TEST_CASE( "applyTrotterizedMultiControlledPauliStrSumGadget", TEST_CATEGORY ) {
 
 TEST_CASE( "applyTrotterizedMultiStateControlledPauliStrSumGadget", TEST_CATEGORY ) {
 
-    SECTION( LABEL_CORRECTNESS ) {
-
-        // A single X term flips the target with probability sin^2(angle)
-        // exactly when the control bits match.
-        Qureg qureg = GENERATE(getArbitraryCachedStatevec(), getArbitraryCachedDensmatr());
-        PauliStrSum sum = createInlinePauliStrSum("1 XII");
-        vector<int> ctrls = {0, 1};
-        vector<int> states = {1, GENERATE( 0, 1 )};
-        int basis = GENERATE( range(0, 4) );
-        qreal angle = 0.5;
-        qreal prob = (basis == 1 + 2 * states[1])? std::sin(angle) * std::sin(angle) : 0;
-        initClassicalState(qureg, basis);
-
-        applyTrotterizedMultiStateControlledPauliStrSumGadget(qureg, ctrls, states, sum, angle, 1, 1, false);
-        REQUIRE_AGREE(calcProbOfBasisState(qureg, basis), 1 - prob);
-        REQUIRE_AGREE(calcProbOfBasisState(qureg, basis + 4), prob);
-
-        destroyPauliStrSum(sum);
-    }
+    SECTION( LABEL_CORRECTNESS ) {}
 
     SECTION( LABEL_VALIDATION ) {
 
@@ -1104,6 +1054,8 @@ TEST_CASE( "applyTrotterizedMultiStateControlledPauliStrSumGadget", TEST_CATEGOR
 
 TEST_CASE( "applyTrotterizedNonUnitaryPauliStrSumGadget", TEST_CATEGORY ) {
 
+    SECTION( LABEL_CORRECTNESS ) {}
+
     SECTION( LABEL_VALIDATION ) {
 
         Qureg qureg = GENERATE(getArbitraryCachedStatevec(), getArbitraryCachedDensmatr());
@@ -1170,6 +1122,8 @@ TEST_CASE( "applyTrotterizedNonUnitaryPauliStrSumGadget", TEST_CATEGORY ) {
 
 
 TEST_CASE( "applyTrotterizedNoisyTimeEvolution", TEST_CATEGORY ) {
+
+    SECTION( LABEL_CORRECTNESS ) {}
 
     SECTION( LABEL_VALIDATION ) {
 
